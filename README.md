@@ -10,7 +10,7 @@ Nix-enabled Linux distro.
 ## Try it without installing
 
 ```sh
-nix run github:<you>/claude-nix
+nix run github:phonkd/claude-nix
 ```
 
 (or `nix run .` from inside this directory).
@@ -21,7 +21,7 @@ nix run github:<you>/claude-nix
 
 ```nix
 {
-  inputs.claude-nix.url = "github:<you>/claude-nix";
+  inputs.claude-nix.url = "github:phonkd/claude-nix";
 
   outputs = { self, nixpkgs, claude-nix, ... }: {
     nixosConfigurations.myhost = nixpkgs.lib.nixosSystem {
@@ -50,7 +50,7 @@ nix run github:<you>/claude-nix
 ### Ad-hoc profile install
 
 ```sh
-nix profile install github:<you>/claude-nix
+nix profile install github:phonkd/claude-nix
 ```
 
 ## What this does
@@ -82,6 +82,27 @@ curl -s https://downloads.claude.ai/claude-desktop/apt/stable/dists/stable/main/
 
 Take the newest `Version:` and `SHA256:` (and the same for
 `binary-arm64/Packages`), and update `version`/`sha256` in `package.nix`.
+
+## Troubleshooting
+
+### Google sign-in: browser says continue, nothing happens back in the app
+
+Sign-in finishes in your browser and hands control back to the app via a
+`claude://...` deep link. If nothing is registered as the handler for that
+URL scheme, the browser has nowhere to send it and the flow silently dies.
+
+NixOS `environment.systemPackages` and home-manager both register desktop
+entries (and thus MIME/URL-scheme handlers) automatically as part of
+activation. A bare `nix profile install`/`nix run`, however, does not. Fix
+it by pointing the scheme at the installed `.desktop` file:
+
+```sh
+xdg-mime default com.anthropic.Claude.desktop x-scheme-handler/claude
+xdg-mime query default x-scheme-handler/claude   # should print the line above back
+```
+
+Then fully quit and relaunch the app (a stale running instance won't pick
+up the change) and retry sign-in.
 
 ## Caveats
 
